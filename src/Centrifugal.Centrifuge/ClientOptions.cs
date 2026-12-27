@@ -42,9 +42,9 @@ namespace Centrifugal.Centrifuge
 
         /// <summary>
         /// Gets or sets the minimum delay between reconnect attempts.
-        /// Default is 200ms.
+        /// Default is 100ms.
         /// </summary>
-        public TimeSpan MinReconnectDelay { get; set; } = TimeSpan.FromMilliseconds(200);
+        public TimeSpan MinReconnectDelay { get; set; } = TimeSpan.FromMilliseconds(100);
 
         /// <summary>
         /// Gets or sets the maximum delay between reconnect attempts.
