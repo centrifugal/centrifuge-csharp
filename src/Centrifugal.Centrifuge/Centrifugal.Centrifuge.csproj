@@ -47,13 +47,13 @@
 
   <ItemGroup>
     <!-- Protobuf support - allow minor/patch updates -->
-    <PackageReference Include="Google.Protobuf" Version="3.25.1" />
+    <PackageReference Include="Google.Protobuf" Version="3.25.9" />
 
     <!-- Logging abstractions for idiomatic .NET logging support -->
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="6.0.4" />
 
     <!-- DI abstractions for Blazor WASM support (not needed for netstandard2.1/Unity) -->
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="6.0.0"
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="6.0.2"
                       Condition="'$(TargetFramework)' != 'netstandard2.1'" />
 
     <!-- For .NET Standard 2.1, add compatibility packages -->
@@ -61,7 +61,7 @@
                       Condition="'$(TargetFramework)' == 'netstandard2.1'" />
 
     <!-- JSInterop for Blazor WASM support (not needed for netstandard2.1/Unity) -->
-    <PackageReference Include="Microsoft.JSInterop" Version="6.0.0"
+    <PackageReference Include="Microsoft.JSInterop" Version="6.0.36"
                       Condition="'$(TargetFramework)' != 'netstandard2.1'" />
   </ItemGroup>
 
