@@ -377,7 +377,7 @@ var options = new CentrifugeClientOptions
     Version = "1.0.0",
 
     // Reconnection settings
-    MinReconnectDelay = TimeSpan.FromMilliseconds(500),
+    MinReconnectDelay = TimeSpan.FromMilliseconds(100),
     MaxReconnectDelay = TimeSpan.FromSeconds(20),
 
     // Timeouts: Timeout bounds a transport open, the wait for a connection (calls made while
