@@ -84,9 +84,11 @@ namespace Centrifugal.Centrifuge.Tests
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public async Task InsteadOfTheConnectReplyIsReportedOnce(bool page)
+        [InlineData(true, false)]
+        [InlineData(false, false)]
+        [InlineData(true, true)]
+        [InlineData(false, true)]
+        public async Task InsteadOfTheConnectReplyIsReportedOnce(bool page, bool handlerReconnects)
         {
             var connects = 0;
             _server.OnCommand = cmd =>
@@ -96,10 +98,21 @@ namespace Centrifugal.Centrifuge.Tests
                 return FakeCentrifugoServer.NoReply;
             };
             var client = NewClient(1, 10);
+            if (handlerReconnects)
+            {
+                client.Error += (_, _) =>
+                {
+                    client.Disconnect();
+                    client.Connect();
+                };
+            }
             client.Connect();
-            await client.ReadyAsync(TimeSpan.FromSeconds(5));
-            for (var i = 0; i < 100 && !Events().Contains("connected"); i++) await Task.Delay(10);
-            Assert.Equal(new[] { "connecting 0 connect called", "error", "connected" }, Events());
+            for (var i = 0; i < 500 && !Events().Contains("connected"); i++) await Task.Delay(10);
+            Assert.Equal(
+                handlerReconnects
+                    ? new[] { "connecting 0 connect called", "error", "connecting 0 connect called", "connected" }
+                    : new[] { "connecting 0 connect called", "error", "connected" },
+                Events());
         }
 
         /// <summary>A faulty server may send it after every connect, which alone starts the delay from the minimum.</summary>
