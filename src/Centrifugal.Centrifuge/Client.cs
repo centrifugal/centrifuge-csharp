@@ -79,6 +79,9 @@ namespace Centrifugal.Centrifuge
         private LoopTimer? _reconnectTimer;
         private LoopTimer? _connectTimer;
         private int _reconnectAttempts;
+        /// <summary>Connections in a row that ended with data that can't be decoded.</summary>
+        private int _badDataAttempts;
+        private long _connectedAtMs;
         private string? _clientId;
         /// <summary>Incremented on every connect: a token refresh of an earlier connection is outdated (the
         /// client id may repeat across connections).</summary>
@@ -367,6 +370,7 @@ namespace Centrifugal.Centrifuge
             {
                 if (IsDisposed || _state != CentrifugeClientState.Disconnected) return;
                 _reconnectAttempts = 0;
+                _badDataAttempts = 0;
                 StartConnecting();
             });
         }
@@ -876,6 +880,24 @@ namespace Centrifugal.Centrifuge
             return delay;
         }
 
+        /// <summary>
+        /// A faulty server can send data that can't be decoded after every connect, which alone starts the
+        /// backoff from the minimum: it grows while connections keep ending this way. Called when an
+        /// established connection ends.
+        /// </summary>
+        private void CountBadData(bool badData)
+        {
+            if (!badData || Clock.NowMs - _connectedAtMs > _options.MaxReconnectDelay.TotalMilliseconds)
+            {
+                _badDataAttempts = 0;
+            }
+            if (badData)
+            {
+                _reconnectAttempts = Math.Max(_reconnectAttempts, _badDataAttempts);
+                _badDataAttempts++;
+            }
+        }
+
         /// <summary>An emulation connection resets the backoff once it proved usable (see ConnectResponse).</summary>
         private void ResetReconnectAttemptsIfPending()
         {
@@ -991,7 +1013,7 @@ namespace Centrifugal.Centrifuge
                 var frame = messages.ToArray();
                 Loop.Execute(() => OnTransportFrame(attempt, frame));
             };
-            transport.Closed += (_, e) => Loop.Execute(() => OnTransportClose(attempt, e.Code, e.Reason));
+            transport.Closed += (_, e) => Loop.Execute(() => OnTransportClose(attempt, e.Code, e.Reason, badData: e.BadData));
             transport.Error += (_, e) => Loop.Execute(() =>
             {
                 if (attempt.Id == _transportId) EmitErrorEvent("transport", e);
@@ -1085,7 +1107,8 @@ namespace Centrifugal.Centrifuge
         /// <param name="closeCode">The close code, if any.</param>
         /// <param name="closeReason">The close reason, if any.</param>
         /// <param name="cause">Why the transport failed to open, for the error reported.</param>
-        private void OnTransportClose(Attempt attempt, int? closeCode, string closeReason, Exception? cause = null)
+        /// <param name="badData">The transport received data that can't be decoded.</param>
+        private void OnTransportClose(Attempt attempt, int? closeCode, string closeReason, Exception? cause = null, bool badData = false)
         {
             if (attempt.Id != _transportId) return;
             ClearConnectTimer();
@@ -1106,7 +1129,7 @@ namespace Centrifugal.Centrifuge
                 else
                 {
                     code = CentrifugeConnectingCodes.TransportClosed;
-                    reason = "transport closed";
+                    reason = badData ? "bad data" : "transport closed";
                 }
                 AdvanceUnprovenTransport();
             }
@@ -1119,7 +1142,7 @@ namespace Centrifugal.Centrifuge
             void Teardown()
             {
                 _reconnecting = false;
-                DisconnectInternal(code, reason, reconnect);
+                DisconnectInternal(code, reason, reconnect, badData);
             }
 
             if (_state == CentrifugeClientState.Connecting && !attempt.WasOpen)
@@ -1169,7 +1192,7 @@ namespace Centrifugal.Centrifuge
                     EmitErrorEvent("parse", ex);
                     if (attempt.Id != _transportId) return;
                     AdvanceUnprovenTransport();
-                    DisconnectInternal(CentrifugeConnectingCodes.TransportClosed, "transport closed", true);
+                    DisconnectInternal(CentrifugeConnectingCodes.TransportClosed, "bad data", true, badData: true);
                     return;
                 }
                 DispatchReply(reply);
@@ -1323,6 +1346,7 @@ namespace Centrifugal.Centrifuge
 
             _clientId = result.Client;
             _connection++;
+            _connectedAtMs = Clock.NowMs;
             // Before the events: a handler's commands go to the emulation session of this connection.
             _session = result.Session;
             _node = result.Node;
@@ -1400,7 +1424,7 @@ namespace Centrifugal.Centrifuge
         /// may connect or disconnect — then StateChanged, the subscriptions' Subscribing and the client's
         /// Connecting or Disconnected, unless a handler made another transition meanwhile.
         /// </summary>
-        internal void DisconnectInternal(int code, string reason, bool reconnect)
+        internal void DisconnectInternal(int code, string reason, bool reconnect, bool badData = false)
         {
             if (code == CentrifugeDisconnectedCodes.StateInvalidated)
             {
@@ -1428,6 +1452,7 @@ namespace Centrifugal.Centrifuge
                 return;
             }
             var previousState = _state;
+            if (previousState == CentrifugeClientState.Connected) CountBadData(badData);
             var newState = reconnect ? CentrifugeClientState.Connecting : CentrifugeClientState.Disconnected;
 
             _transportIsOpen = false;

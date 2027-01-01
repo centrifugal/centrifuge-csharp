@@ -292,7 +292,7 @@ namespace Centrifugal.Centrifuge.Transports
                     {
                         var length = (int)ms.Length;
                         if (VarintCodec.ReadCompleteMessages(ms.GetBuffer(), length, frame) != length)
-                            throw new IOException("Truncated message in WebSocket frame");
+                            throw new UndecodableDataException("Truncated message in WebSocket frame");
                     }
                     finally
                     {
@@ -307,7 +307,7 @@ namespace Centrifugal.Centrifuge.Transports
             catch (Exception ex)
             {
                 Error?.Invoke(this, ex);
-                Closed?.Invoke(this, new TransportClosedEventArgs());
+                Closed?.Invoke(this, new TransportClosedEventArgs(badData: ex is UndecodableDataException));
             }
             finally
             {

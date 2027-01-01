@@ -270,7 +270,7 @@ namespace Centrifugal.Centrifuge.Transports
                 try
                 {
                     if (VarintCodec.ReadCompleteMessages(data, data.Length, frame) != data.Length)
-                        throw new IOException("Truncated message in WebSocket frame");
+                        throw new UndecodableDataException("Truncated message in WebSocket frame");
                 }
                 finally
                 {
@@ -282,7 +282,7 @@ namespace Centrifugal.Centrifuge.Transports
                 if (System.Threading.Interlocked.CompareExchange(ref _cleanupStarted, 0, 0) != 0) return;
                 Error?.Invoke(this, ex);
                 _isOpen = false;
-                Closed?.Invoke(this, new TransportClosedEventArgs());
+                Closed?.Invoke(this, new TransportClosedEventArgs(badData: ex is UndecodableDataException));
                 _ = CleanupAsync();
             }
         }

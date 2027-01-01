@@ -278,7 +278,7 @@ namespace Centrifugal.Centrifuge.Transports
                 {
                     // Post-open failure: inform the client the transport died
                     Error?.Invoke(this, ex);
-                    Closed?.Invoke(this, new TransportClosedEventArgs());
+                    Closed?.Invoke(this, new TransportClosedEventArgs(badData: ex is UndecodableDataException));
                 }
                 else
                 {

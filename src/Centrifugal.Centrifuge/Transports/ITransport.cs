@@ -100,13 +100,17 @@ namespace Centrifugal.Centrifuge.Transports
         /// </summary>
         public string Reason { get; }
 
+        /// <summary>Gets whether the transport closed because of data that can't be decoded.</summary>
+        public bool BadData { get; }
+
         /// <summary>
         /// Initializes a new instance of the <see cref="TransportClosedEventArgs"/> class.
         /// </summary>
-        public TransportClosedEventArgs(int? code = null, string? reason = null)
+        public TransportClosedEventArgs(int? code = null, string? reason = null, bool badData = false)
         {
             Code = code;
             Reason = reason ?? string.Empty;
+            BadData = badData;
         }
     }
 

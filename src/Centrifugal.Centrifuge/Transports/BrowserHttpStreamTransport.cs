@@ -294,7 +294,7 @@ namespace Centrifugal.Centrifuge.Transports
                 if (System.Threading.Interlocked.CompareExchange(ref _cleanupStarted, 0, 0) != 0) return;
                 Error?.Invoke(this, ex);
                 _isOpen = false;
-                Closed?.Invoke(this, new TransportClosedEventArgs());
+                Closed?.Invoke(this, new TransportClosedEventArgs(badData: ex is UndecodableDataException));
                 _ = CleanupAsync();
             }
         }
