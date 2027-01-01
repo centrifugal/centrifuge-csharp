@@ -83,6 +83,25 @@ namespace Centrifugal.Centrifuge.Tests
                 Events());
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task InsteadOfTheConnectReplyIsReportedOnce(bool page)
+        {
+            var connects = 0;
+            _server.OnCommand = cmd =>
+            {
+                if (cmd.Connect == null || Interlocked.Increment(ref connects) != 1) return null;
+                _ = _server.SendRawAsync(page ? Page : NotAReply);
+                return FakeCentrifugoServer.NoReply;
+            };
+            var client = NewClient(1, 10);
+            client.Connect();
+            await client.ReadyAsync(TimeSpan.FromSeconds(5));
+            for (var i = 0; i < 100 && !Events().Contains("connected"); i++) await Task.Delay(10);
+            Assert.Equal(new[] { "connecting 0 connect called", "error", "connected" }, Events());
+        }
+
         /// <summary>A faulty server may send it after every connect, which alone starts the delay from the minimum.</summary>
         [Theory]
         [InlineData(true)]

@@ -1142,6 +1142,8 @@ namespace Centrifugal.Centrifuge
             void Teardown()
             {
                 _reconnecting = false;
+                // Bad data was reported by the transport's error: not a connect error too.
+                if (badData) _abortedTransportId = attempt.Id;
                 DisconnectInternal(code, reason, reconnect, badData);
             }
 
@@ -1192,6 +1194,8 @@ namespace Centrifugal.Centrifuge
                     EmitErrorEvent("parse", ex);
                     if (attempt.Id != _transportId) return;
                     AdvanceUnprovenTransport();
+                    // Already reported: not a connect error too.
+                    _abortedTransportId = attempt.Id;
                     DisconnectInternal(CentrifugeConnectingCodes.TransportClosed, "bad data", true, badData: true);
                     return;
                 }
