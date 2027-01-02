@@ -370,6 +370,14 @@ namespace Centrifugal.Centrifuge
         }
     }
 
+    /// <summary>Received data that isn't Centrifugo's, e.g. an HTML page of a captive portal.</summary>
+    internal sealed class UndecodableDataException : IOException
+    {
+        public UndecodableDataException(string message) : base(message)
+        {
+        }
+    }
+
     /// <summary>
     /// Varint encoder/decoder for Protobuf messages.
     /// </summary>
@@ -463,10 +471,10 @@ namespace Centrifugal.Centrifuge
                 value |= (ulong)(b & 0x7F) << shift;
                 if ((b & 0x80) == 0) break;
                 shift += 7;
-                if (shift >= 32) throw new IOException("Varint too long");
+                if (shift >= 32) throw new UndecodableDataException("Varint too long");
             }
 
-            if (value > (ulong)(MaxBufferLength - (position - start))) throw new IOException("Message length out of range");
+            if (value > (ulong)(MaxBufferLength - (position - start))) throw new UndecodableDataException("Message length out of range");
             length = (int)value;
             dataStart = position;
             return true;

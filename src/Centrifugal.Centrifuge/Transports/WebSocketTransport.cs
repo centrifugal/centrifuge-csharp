@@ -99,9 +99,12 @@ namespace Centrifugal.Centrifuge.Transports
                 await webSocket.ConnectAsync(_uri, cancellationToken).ConfigureAwait(false);
                 if (Volatile.Read(ref _disposed) != 0) throw new ObjectDisposedException(nameof(WebSocketTransport));
 
-                _receiveTask = ReceiveLoopAsync(receiveCts.Token);
-
+                // Taken before Opened: a handler may dispose the transport. The loop then stops at once.
+                var receiveToken = receiveCts.Token;
+                // Before the loop starts: data that came with the handshake must not be raised before it.
                 Opened?.Invoke(this, EventArgs.Empty);
+
+                _receiveTask = ReceiveLoopAsync(receiveToken);
             }
             catch (Exception ex)
             {
@@ -292,7 +295,7 @@ namespace Centrifugal.Centrifuge.Transports
                     {
                         var length = (int)ms.Length;
                         if (VarintCodec.ReadCompleteMessages(ms.GetBuffer(), length, frame) != length)
-                            throw new IOException("Truncated message in WebSocket frame");
+                            throw new UndecodableDataException("Truncated message in WebSocket frame");
                     }
                     finally
                     {
@@ -307,7 +310,7 @@ namespace Centrifugal.Centrifuge.Transports
             catch (Exception ex)
             {
                 Error?.Invoke(this, ex);
-                Closed?.Invoke(this, new TransportClosedEventArgs());
+                Closed?.Invoke(this, new TransportClosedEventArgs(badData: ex is UndecodableDataException));
             }
             finally
             {

@@ -255,9 +255,9 @@ namespace Centrifugal.Centrifuge.Tests
         [Theory]
         [InlineData(new byte[] { 0x80, 0x80, 0x80, 0x80, 0x08 })]
         [InlineData(new byte[] { 0xFF, 0xFF, 0xFF, 0xFF, 0x07 })]
-        public void VarintLengthBeyondLargestArray_ThrowsIOException(byte[] bytes)
+        public void VarintLengthBeyondLargestArray_ThrowsUndecodableData(byte[] bytes)
         {
-            Assert.Throws<IOException>(() => VarintCodec.ReadCompleteMessages(bytes, bytes.Length, new System.Collections.Generic.List<byte[]>()));
+            Assert.Throws<UndecodableDataException>(() => VarintCodec.ReadCompleteMessages(bytes, bytes.Length, new System.Collections.Generic.List<byte[]>()));
         }
 
         [Fact]
